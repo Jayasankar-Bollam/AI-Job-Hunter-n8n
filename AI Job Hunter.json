@@ -1,0 +1,148 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0e4e72e9-550b-463c-8740-c5a8cf359399",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.adzuna.com/v1/api/jobs/in/search/1?app_id=YOUR_ID&app_key=YOUR_API_KEY&what=MERN+developer&where=Bengaluru&content-type=application/json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "443dcb76-1c72-4082-aa7d-84d80710e766",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "c1d4093f-5e83-4a8d-916b-8013538ccda2",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = [];\n\n// We want to process ALL jobs from Adzuna, not just the first 5\nfor (const item of items) {\n  // 1. Extract the job data safely\n  const jobData = item.json.result || item.json.results || item.json;\n  \n  const title = String(jobData.title || '').toLowerCase();\n  const description = String(jobData.description || '').toLowerCase();\n  const fullText = title + \" \" + description;\n\n  // 2. Define your target keywords\n  const targetKeywords = [\n    \"mern\", \"full stack\", \"fullstack\", \"react\", \"node\", \"javascript\", \n    \"frontend\", \"front end\", \"backend\", \"back end\", \"ai\", \n    \"artificial intelligence\", \"python\", \"developer\", \"engineer\"\n  ];\n\n  // 3. Define keywords we want to EXCLUDE (to avoid senior roles)\n  const badKeywords = [\n    \"senior\", \"sr.\", \"lead\", \"manager\", \"architect\", \"5+ years\", \"3+ years\"\n  ];\n\n  // Check if it matches our target roles\n  const isRelevant = targetKeywords.some(keyword => fullText.includes(keyword));\n  \n  // Check if it contains bad keywords\n  const isBad = badKeywords.some(keyword => title.includes(keyword));\n\n  // 4. If it's relevant AND not a bad/senior role, format it!\n  if (isRelevant && !isBad) {\n    const cleanTitle = jobData.title || 'Unknown Role';\n    const company = jobData.company?.display_name || 'Unknown Company';\n    const location = jobData.location?.display_name || 'India';\n    const link = jobData.redirect_url || '#';\n    \n    const messageText = `🚀 *NEW JOB FOUND!*\\n\\n*Role:* ${cleanTitle}\\n*Company:* ${company}\\n*Location:* ${location}\\n*Source:* Adzuna India\\n\\n[Apply Here](${link})`;\n\n    result.push({\n      json: {\n        message_text: messageText\n      }\n    });\n  }\n}\n\n// Optional: Limit to a maximum of 10 messages per run so you don't get spammed\nconst maxMessages = 10;\nconst finalResult = result.slice(0, maxMessages);\n\nreturn finalResult;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "cba2cdc0-70dc-4e4f-917d-9307657fb034",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.message_text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "bf004d1c-b4e4-495b-8a5c-ceade8f78618",
+      "name": "Send a text message",
+      "webhookId": "ad7f43f8-2d30-4602-9081-2bddf35c82a4",
+      "credentials": {
+        "telegramApi": {
+          "id": "f0t9pjnHbRkXZ78S",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ee51b3b8-7b66-4bb0-8899-77c1c860695a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c25036761e0b3a6335251d3e3a9c3e5e9b0a0ecec7d206a27fa806ccade71eb0"
+  },
+  "nodeGroups": [],
+  "id": "x13BLwXFnHyCrsUJ",
+  "tags": []
+}
